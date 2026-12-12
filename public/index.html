@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gap to Game</title>
+<meta name="description" content="Find the gap. Take it to the game. An AI coach for young basketball, soccer and baseball players.">
+<meta name="theme-color" content="#0b1622">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1622'/%3E%3Cpath d='M16 44h10V34h10V24h12' fill='none' stroke='%23c8f560' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b1622; --panel:#12233a; --panel-2:#1a2f4c; --line:#24405f;
+  --ink:#f2f6fb; --muted:#9fb2c8; --accent:#c8f560; --accent-ink:#0b1622;
+  --one:#3f6a91; --half:#7fb0de; --full:#c8f560; --warn:#ffb4a2;
+  --r:14px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:600px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:30px;height:30px}
+.brand b{font-size:18px;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--muted);font-size:13px}
+main{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+/* chat */
+.feed{flex:1;overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:11px 14px;border-radius:var(--r);line-height:1.45;font-size:15.5px;white-space:normal;word-wrap:break-word}
+.msg p{margin:0 0 8px}.msg p:last-child{margin:0}
+.msg ul{margin:4px 0 8px;padding-left:18px}.msg li{margin:3px 0}
+.bot{background:var(--panel);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.me{background:var(--accent);color:var(--accent-ink);align-self:flex-end;border-top-right-radius:4px;font-weight:500}
+.who{font-size:12px;color:var(--muted);margin:0 0 4px 4px;align-self:flex-start}
+.err{background:#3a1d1d;border:1px solid #6b2f2f;color:var(--warn);align-self:flex-start}
+.typing span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px}
+.chip{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:14px;color:var(--ink)}
+.chip:hover{border-color:var(--accent)}
+.composer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.composer textarea{flex:1;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px;max-height:120px;line-height:1.35}
+.composer textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.send{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:0 16px;font-weight:700}
+.send:disabled{opacity:.45;cursor:default}
+.fine{font-size:11.5px;color:var(--muted);text-align:center;padding:0 14px 8px;line-height:1.4}
+/* week */
+.week{flex:1;overflow-y:auto;padding:18px 16px 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;font-weight:600}
+.ft{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
+.ft:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.4}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px}
+.day small{font-size:12px;color:var(--muted)}
+.day.today small{color:var(--accent);font-weight:700}
+.cell{width:100%;aspect-ratio:1/1.15;border-radius:10px;border:1px dashed var(--line);background:transparent;font-size:12px;font-weight:700;color:var(--muted);padding:0}
+.cell[data-v="one"]{background:var(--one);border:1px solid var(--one);color:#fff}
+.cell[data-v="half"]{background:var(--half);border:1px solid var(--half);color:var(--accent-ink)}
+.cell[data-v="full"]{background:var(--full);border:1px solid var(--full);color:var(--accent-ink)}
+.score{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px}
+.score b{font-size:28px}.score span{color:var(--muted);font-size:14px}
+.bar{height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.status{margin:10px 0 0;font-size:14.5px;line-height:1.4}
+.legend{display:flex;gap:14px;margin-top:12px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cta{width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15.5px;margin-top:4px}
+.hist{display:flex;gap:8px;flex-wrap:wrap}
+.wk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center;min-width:64px}
+.wk b{display:block;font-size:17px}.wk small{font-size:11.5px;color:var(--muted)}
+.wk.good{border-color:var(--accent)}.wk.good b{color:var(--accent)}
+/* tabs */
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:12px 0 13px;color:var(--muted);font-weight:600;font-size:14px;border-top:2px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--accent)}
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(4,10,18,.78);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet-in{background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;width:100%;max-width:600px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92dvh;overflow-y:auto}
+.sheet h3{margin:0 0 4px;font-size:20px}
+.sheet p{color:var(--muted);margin:0 0 16px;font-size:14.5px;line-height:1.45}
+.sheet label.q{display:block;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:14px 0 8px;font-weight:600}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;font-size:15px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.row{display:flex;gap:8px;margin-top:18px}
+.ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--muted);flex:1}
+.danger{color:var(--warn)}
+@media (min-width:640px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12233a"/><path d="M16 44h10V34h10V24h12" fill="none" stroke="#c8f560" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Gap to Game</b><small>Find the gap. Take it to the game.</small></div>
+    </div>
+    <button class="icon-btn" id="profileBtn" aria-label="Change your settings">Settings</button>
+  </header>
+
+  <main>
+    <section class="view on" id="coachView" aria-label="Coach">
+      <div class="feed" id="feed" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Tell Montique your goal…" aria-label="Message Montique" maxlength="2000"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send">Send</button>
+      </form>
+      <div class="fine">Montique is an AI coach, not a doctor. Hurt? Tell a parent or coach. Need help right now? Call or text 988.</div>
+    </section>
+
+    <section class="view" id="weekView" aria-label="My week">
+      <div class="week">
+        <div class="card">
+          <h2>My First Thing</h2>
+          <input class="ft" id="firstThing" maxlength="120" placeholder="e.g. Weak-hand dribbling, eyes up">
+          <p class="hint">The one skill you're working on right now. Ask Montique if you're not sure.</p>
+        </div>
+        <div class="card">
+          <h2 id="weekLabel">This week</h2>
+          <div class="days" id="days"></div>
+          <div class="legend"><span><i style="background:var(--one)"></i>One Rep</span><span><i style="background:var(--half)"></i>Half Rep</span><span><i style="background:var(--full)"></i>Full Rep</span></div>
+          <div class="score"><b id="count">0 of 4</b><span>days for a good week</span></div>
+          <div class="bar"><i id="barFill"></i></div>
+          <p class="status" id="status"></p>
+          <p class="hint">Tap a day to log it. Tap again to change size. Any rep counts.</p>
+        </div>
+        <button class="cta" id="checkinBtn">Check in with Montique</button>
+        <div class="card" style="margin-top:14px">
+          <h2>Past weeks</h2>
+          <div class="hist" id="hist"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="on" data-tab="coachView">Coach</button>
+    <button data-tab="weekView">My Week</button>
+  </nav>
+</div>
+
+<div class="sheet" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="sheet-in">
+    <h3 id="setupTitle">Welcome to Gap to Game</h3>
+    <p>Two quick questions so Montique can coach you the right way. Everything stays on this device.</p>
+    <label class="q">Who's using the app?</label>
+    <div class="opts" data-group="age">
+      <button class="opt" data-val="8-12">Player<small>Ages 8–12</small></button>
+      <button class="opt" data-val="13-18">Player<small>Ages 13–18</small></button>
+      <button class="opt" data-val="parent" style="grid-column:span 2">Parent<small>Helping my child</small></button>
+    </div>
+    <label class="q">Which sport?</label>
+    <div class="opts" data-group="sport">
+      <button class="opt" data-val="basketball">Basketball</button>
+      <button class="opt" data-val="soccer">Soccer</button>
+      <button class="opt" data-val="baseball">Baseball</button>
+      <button class="opt" data-val="multiple">More than one</button>
+    </div>
+    <div id="codeWrap" style="display:none">
+      <label class="q" for="code">Access code</label>
+      <input class="ft" id="code" autocomplete="off" placeholder="Code from your coach">
+    </div>
+    <div class="row">
+      <button class="cta" id="saveSetup" style="margin:0">Let's go</button>
+    </div>
+    <div class="row" id="resetRow" style="display:none">
+      <button class="ghost danger" id="resetBtn">Erase everything on this device</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- storage (on this device only) ----------
+  const KEY = "g2g.v1";
+  const fresh = () => ({ profile: null, chat: [], firstThing: "", weeks: {}, code: "" });
+  let state = fresh();
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state = Object.assign(fresh(), s); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  const $ = s => document.querySelector(s);
+  const feed = $("#feed"), input = $("#input"), sendBtn = $("#send"), chips = $("#chips");
+
+  // ---------- tabs ----------
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  function showTab(id) {
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id));
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+    if (id === "weekView") renderWeek();
+  }
+
+  // ---------- setup sheet ----------
+  const picks = { age: null, sport: null };
+  document.querySelectorAll(".opts").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest(".opt"); if (!b) return;
+    picks[g.dataset.group] = b.dataset.val;
+    g.querySelectorAll(".opt").forEach(o => o.setAttribute("aria-pressed", o === b ? "true" : "false"));
+  }));
+  function openSetup(needCode) {
+    picks.age = state.profile?.age || null; picks.sport = state.profile?.sport || null;
+    document.querySelectorAll(".opts").forEach(g => g.querySelectorAll(".opt").forEach(o =>
+      o.setAttribute("aria-pressed", picks[g.dataset.group] === o.dataset.val ? "true" : "false")));
+    $("#codeWrap").style.display = needCode || state.code ? "block" : "none";
+    $("#code").value = state.code || "";
+    $("#resetRow").style.display = state.profile ? "flex" : "none";
+    $("#setup").classList.add("on");
+  }
+  $("#saveSetup").addEventListener("click", () => {
+    if (!picks.age || !picks.sport) { $("#setupTitle").textContent = "Pick one of each to start"; return; }
+    state.profile = { age: picks.age, sport: picks.sport };
+    state.code = $("#code").value.trim();
+    save(); $("#setup").classList.remove("on"); $("#setupTitle").textContent = "Welcome to Gap to Game";
+    if (!state.chat.length) greet(); renderChips();
+  });
+  $("#profileBtn").addEventListener("click", () => openSetup(false));
+  $("#resetBtn").addEventListener("click", () => {
+    if (!window.confirm("Erase your chat, tracker and settings on this device?")) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    state = fresh();
+    feed.innerHTML = ""; $("#setup").classList.remove("on"); openSetup(false);
+  });
+
+  // ---------- chat ----------
+  const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function md(text) {
+    const lines = esc(text).split("\n");
+    let html = "", list = false, para = [];
+    const inline = s => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    const flush = () => { if (para.length) { html += "<p>" + inline(para.join("<br>")) + "</p>"; para = []; } };
+    for (const raw of lines) {
+      const l = raw.trim();
+      const m = l.match(/^[-*•]\s+(.*)/);
+      if (m) { flush(); if (!list) { html += "<ul>"; list = true; } html += "<li>" + inline(m[1]) + "</li>"; continue; }
+      if (list) { html += "</ul>"; list = false; }
+      if (!l) { flush(); continue; }
+      para.push(l.replace(/^#+\s*/, ""));
+    }
+    flush(); if (list) html += "</ul>";
+    return html;
+  }
+  function bubble(role, text, cls) {
+    if (role === "assistant") { const w = document.createElement("div"); w.className = "who"; w.textContent = "Montique"; feed.appendChild(w); }
+    const d = document.createElement("div");
+    d.className = "msg " + (cls || (role === "user" ? "me" : "bot"));
+    if (role === "user") d.textContent = text; else d.innerHTML = md(text);
+    feed.appendChild(d); feed.scrollTop = feed.scrollHeight; return d;
+  }
+  function greet() {
+    const age = state.profile?.age;
+    const t = age === "parent"
+      ? "Hi, I'm Montique. I help young players find the one thing between them and their goal, and turn it into something they can do this week.\n\nWhat's your child working toward right now, or what's on your mind as a sports parent?"
+      : age === "8-12"
+      ? "Hi, I'm Montique! Tell me one thing you want to get better at in your sport. We'll pick one small thing to practice this week, and make it fun."
+      : "I'm Montique. Tell me your goal, the real one, in your own words. We'll find the gap and turn it into something you can do this week.";
+    state.chat.push({ role: "assistant", content: t }); save(); bubble("assistant", t);
+  }
+  const STARTERS = {
+    "8-12": ["I want to score more", "I'm scared to mess up in games", "Give me a fun drill", "How do I use my other hand?"],
+    "13-18": ["I want to make the team", "I want to get faster", "I get nervous before games", "How do I get more playing time?"],
+    parent: ["What do I say on the car ride home?", "Is my child burning out?", "Should my child play one sport?", "How much should they practice?"],
+  };
+  const SPORT_STARTERS = { basketball: "I want to make more free throws", soccer: "I want to use my weak foot", baseball: "I keep striking out" };
+  function renderChips() {
+    chips.innerHTML = "";
+    if (!state.profile || state.chat.some(m => m.role === "user")) return;
+    const list = [...(STARTERS[state.profile.age] || STARTERS["13-18"])];
+    if (state.profile.age !== "parent" && SPORT_STARTERS[state.profile.sport]) list.splice(1, 0, SPORT_STARTERS[state.profile.sport]);
+    list.slice(0, 4).forEach(t => { const b = document.createElement("button"); b.className = "chip"; b.textContent = t; b.onclick = () => send(t); chips.appendChild(b); });
+  }
+
+  let busy = false;
+  async function send(text) {
+    text = (text || "").trim(); if (!text || busy) return;
+    if (!state.profile) { openSetup(false); return; }
+    busy = true; sendBtn.disabled = true; chips.innerHTML = "";
+    state.chat.push({ role: "user", content: text }); save(); bubble("user", text);
+    input.value = ""; autosize();
+
+    const w = document.createElement("div"); w.className = "who"; w.textContent = "Montique"; feed.appendChild(w);
+    const out = document.createElement("div"); out.className = "msg bot typing"; out.innerHTML = "<span></span><span></span><span></span>";
+    feed.appendChild(out); feed.scrollTop = feed.scrollHeight;
+
+    let reply = "";
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: state.chat.slice(-20), accessCode: state.code || undefined,
+          profile: { ...state.profile, firstThing: state.firstThing, daysThisWeek: daysLogged(weekKey(new Date())) },
+        }),
+      });
+      if (res.status === 401) throw Object.assign(new Error("code"), { code: true });
+      if (!res.ok || !res.body) { let m = "Montique couldn't answer just now. Try again in a minute."; try { m = (await res.json()).error || m; } catch (e) {} throw new Error(m); }
+      const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const evt = buf.slice(0, i); buf = buf.slice(i + 2);
+          for (const line of evt.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            let d; try { d = JSON.parse(line.slice(5)); } catch (e) { continue; }
+            if (d.type === "content_block_delta" && d.delta?.type === "text_delta") {
+              reply += d.delta.text; out.classList.remove("typing"); out.innerHTML = md(reply); feed.scrollTop = feed.scrollHeight;
+            } else if (d.type === "error") throw new Error("Montique got interrupted. Try sending that again.");
+          }
+        }
+      }
+      if (!reply.trim()) throw new Error("Montique didn't answer. Try again.");
+      state.chat.push({ role: "assistant", content: reply }); save();
+    } catch (err) {
+      w.remove(); out.remove();
+      state.chat.pop(); save(); // drop the unanswered message so it can be resent
+      if (err.code) { bubble("assistant", "This app needs an access code. Ask whoever shared it with you, then add it in Settings.", "err"); openSetup(true); }
+      else bubble("assistant", err.message || "Something went wrong.", "err");
+      input.value = text; autosize();
+    } finally { busy = false; sendBtn.disabled = false; }
+  }
+  $("#composer").addEventListener("submit", e => { e.preventDefault(); send(input.value); });
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); } });
+  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; }
+  input.addEventListener("input", autosize);
+
+  // ---------- week tracker ----------
+  const pad = n => String(n).padStart(2, "0");
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  function monday(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+  const weekKey = d => iso(monday(d));
+  const daysLogged = k => (state.weeks[k] || []).filter(Boolean).length;
+  const NEXT = { "": "one", one: "half", half: "full", full: "" };
+  const LABEL = { one: "One", half: "Half", full: "Full" };
+  const NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  function renderWeek() {
+    $("#firstThing").value = state.firstThing || "";
+    const today = new Date(), k = weekKey(today), mon = monday(today), todayIdx = (today.getDay() + 6) % 7;
+    const wk = state.weeks[k] || Array(7).fill("");
+    const end = new Date(mon); end.setDate(mon.getDate() + 6);
+    const fmt = d => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    $("#weekLabel").textContent = `This week · ${fmt(mon)} – ${fmt(end)}`;
+    const days = $("#days"); days.innerHTML = "";
+    NAMES.forEach((n, i) => {
+      const box = document.createElement("div"); box.className = "day" + (i === todayIdx ? " today" : "");
+      const btn = document.createElement("button"); btn.className = "cell"; btn.dataset.v = wk[i] || "";
+      btn.textContent = LABEL[wk[i]] || (i > todayIdx ? "" : "+");
+      btn.disabled = i > todayIdx; if (i > todayIdx) btn.style.opacity = ".35";
+      btn.setAttribute("aria-label", `${n}: ${wk[i] ? LABEL[wk[i]] + " Rep" : "not logged"}`);
+      btn.onclick = () => { const cur = (state.weeks[k] || Array(7).fill("")).slice(); cur[i] = NEXT[cur[i] || ""]; state.weeks[k] = cur; save(); renderWeek(); };
+      const lab = document.createElement("small"); lab.textContent = n;
+      box.append(btn, lab); days.appendChild(box);
+    });
+    const c = daysLogged(k);
+    $("#count").textContent = `${c} of 4`;
+    $("#barFill").style.width = Math.min(100, c / 4 * 100) + "%";
+    const left = 6 - todayIdx;
+    $("#status").textContent =
+      c >= 4 ? "Good week. Anything past this is a bonus. Any rep counts." :
+      c + left + 1 < 4 ? "This week got busy. That's a plan-size problem, not a you problem. Log a One Rep today and check in with Montique." :
+      c === 0 ? "Start with a One Rep. Three minutes on your First Thing counts." :
+      `${4 - c} more day${4 - c === 1 ? "" : "s"} for a good week. A One Rep counts.`;
+    // history: previous 8 weeks
+    const hist = $("#hist"); hist.innerHTML = "";
+    let shown = 0;
+    for (let w = 1; w <= 8; w++) {
+      const d = new Date(mon); d.setDate(mon.getDate() - 7 * w); const kk = iso(d);
+      if (!state.weeks[kk]) continue;
+      const n = daysLogged(kk); shown++;
+      const el = document.createElement("div"); el.className = "wk" + (n >= 4 ? " good" : "");
+      el.innerHTML = `<b>${n}/7</b><small>${esc(fmt(d))}</small>`; hist.appendChild(el);
+    }
+    if (!shown) hist.innerHTML = '<p class="hint" style="margin:0">Your past weeks will show up here.</p>';
+  }
+  $("#firstThing").addEventListener("input", e => { state.firstThing = e.target.value.slice(0, 120); save(); });
+  $("#checkinBtn").addEventListener("click", () => {
+    const k = weekKey(new Date()), wk = state.weeks[k] || [];
+    const c = daysLogged(k), sizes = ["full", "half", "one"].map(s => `${wk.filter(v => v === s).length} ${LABEL[s]}`).join(", ");
+    const ft = state.firstThing ? `my First Thing, "${state.firstThing}"` : "my First Thing (I haven't set one yet)";
+    showTab("coachView");
+    input.value = `Check-in: I got ${c} of 7 days in on ${ft} this week (${sizes}). How did it feel: `;
+    autosize(); input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+  });
+
+  // ---------- start ----------
+  state.chat.forEach(m => bubble(m.role, m.content));
+  if (!state.profile) openSetup(false); else { if (!state.chat.length) greet(); renderChips(); }
+})();
+</script>
+</body>
+</html>
